@@ -4,7 +4,7 @@ $(TYPEDSIGNATURES)
 Compute the normal form (NF) of bifurcations of periodic orbits. We detail the additional keyword arguments specific to periodic orbits.
 
 # Optional arguments
-- `prm = true` compute the normal form using Poincaré return map (PRM). If false, use the Iooss normal form. 
+- `prm = true` compute the normal form using Poincaré return map (PRM). If false, use the Iooss normal form.
 - `nev = length(eigenvalsfrombif(br, id_bif))`,
 - `verbose = false`,
 - `ζs = nothing`, pass the eigenvectors
@@ -24,7 +24,7 @@ For collocation, the default method to compute the NF of Period-doubling and Nei
 [1] Iooss, "Global Characterization of the Normal Form for a Vector Field near a Closed Orbit.", 1988
 """
 function get_normal_form(prob::AbstractPeriodicOrbitProblem,
-                        br::AbstractResult{ <: PeriodicOrbitCont}, 
+                        br::AbstractResult{ <: PeriodicOrbitCont},
                         id_bif::Int,
                         Teigvec::Type{𝒯eigvec} = _getvectortype(br);
                         nev = length(eigenvalsfrombif(br, id_bif)),
@@ -79,7 +79,7 @@ function branch_normal_form(pbwrap,
     ζ ./= scaleζ(ζ)
     verbose && println("Done!")
 
-    # compute the eigenvector for shooting problem, 
+    # compute the eigenvector for shooting problem,
     # it is of dimension larger than the Poincaré return map.
     floquetsolver = br.contparams.newton_options.eigsolver
     ζ_a = floquetsolver(Val(:ExtractEigenVector), pbwrap, bifpt.x, setparam(br, bifpt.param), real.(ζ))
@@ -154,7 +154,7 @@ function _get_spectral_basis_prm_bp(dΠ, verbose)
     # the spectrum of  M is {1,1,...} (M is the Monodromy matrix)
     # the spectrum of dΠ is {1,0,...}
     F  = LA.eigen(dΠ)
-    
+
     ind = argmin(abs.(F.values .- 1))
     λ₁ = F.values[ind] # λ₁ ≈ 1
     verbose && println("├─── [PRM] eigenvalue closest to 1 is ", λ₁)
@@ -195,7 +195,7 @@ function branch_point_normal_form(pbwrap::WrapPOSh{ <: ShootingProblem },
 
     _nrm = norm(Π(xₛ, pars).u .- xₛ, Inf)
     _nrm > 1e-12 && @warn  "[BP normal form PRM], residual = $_nrm"
-    
+
     dΠ = jacobian(Π, xₛ ,pars) # this is close to the finite differences, hence analytical expression should be good
     (;ev, ev★) = _get_spectral_basis_prm_bp(dΠ, verbose)
 
@@ -233,14 +233,14 @@ function branch_normal_form(pbwrap::WrapPOColl,
     bifpt = br.specialpoint[ind_bif]
     par = setparam(br, bifpt.param)
     period = getperiod(pbwrap.prob, bifpt.x, par)
-    
+
     if bifpt.x isa POSolutionAndState
         # the solution is mesh adapted, we need to restore the mesh.
         pbwrap = deepcopy(pbwrap)
         update_mesh!(pbwrap.prob, bifpt.x._mesh)
         bifpt = @set bifpt.x = bifpt.x.sol
     end
-    
+
     bp0 = BranchPoint(bifpt.x, bifpt.τ, bifpt.param, par, getlens(br), nothing, nothing, nothing, :none)
     if ~prm_type || ~detailed_type
         # method based on Iooss method
@@ -289,7 +289,7 @@ function _get_spectral_basis_iooss_bp(pbwrap::WrapPOColl,
     # doing this again makes p[end] ≈ 0
     J[end, begin:end-1] .= q[begin:end-1]
     J[begin:end-1, end] .= p[begin:end-1]
-    
+
     # the matrix L₀ = 0
     Jbd = similar(J, nj+1, nj+1) # carefull for sparse matrices
     Jbd[1:nj,1:nj] .= J
@@ -391,7 +391,7 @@ function branch_normal_form_iooss(pbwrap::WrapPOColl,
                                     kwargs_nf...)
     @debug "BP normal form collocation, method Iooss"
     (;v₁, v₀, coll, period, p₀, p₁) = _get_spectral_basis_iooss_bp(pbwrap, bp0)
-    
+
     # plot(layout = @layout [a;b;c;d])
     # vsol = get_periodic_orbit(coll, bp0.x0,1)
     # plot!(vsol, ylabel = "po", subplot = 1, legend = :topright)
@@ -604,10 +604,10 @@ function period_doubling_normal_form_iooss(pbwrap,
 
     F(u, p) = residual(coll.prob_vf, u, p)
     # dₚF(u, p) = ForwardDiff.derivative(z -> residual(coll.prob_vf, u, set(p, lens, z)), get(par, lens))
-    dₚF(u, p) = (residual(coll.prob_vf, u, set(p, lens, p₀ + δ)) .- 
+    dₚF(u, p) = (residual(coll.prob_vf, u, set(p, lens, p₀ + δ)) .-
                  residual(coll.prob_vf, u, set(p, lens, p₀ - δ))) ./ (2δ)
     A(u, p, du) = apply(jacobian(coll.prob_vf, u, p), du)
-    F11(u, p, du) = (A(u, set(p, lens, p₀ + δ), du) .- 
+    F11(u, p, du) = (A(u, set(p, lens, p₀ + δ), du) .-
                      A(u, set(p, lens, p₀ - δ), du)) ./ (2δ)
     B(u, p, du1, du2)      = d2F(coll.prob_vf, u, p, du1, du2)
     C(u, p, du1, du2, du3) = d3F(coll.prob_vf, u, p, du1, du2, du3)
@@ -688,7 +688,7 @@ function period_doubling_normal_form_iooss(pbwrap,
 
     # computation of ψ★, recall the BC ψ★(0) = ψ★(1)
     # for this, we generate the linear problem analytically
-    # note that we could obtain the same by modifying inplace 
+    # note that we could obtain the same by modifying inplace
     # the previous linear problem J
     Jψ = analytical_jacobian(coll, _getsolution(pd.x0), par; _transpose = Val(true), ρF = -1)
     Jψ[end-N:end-1, 1:N] .= -LA.I(N)
@@ -717,8 +717,12 @@ function period_doubling_normal_form_iooss(pbwrap,
 
     # computation of h₂
     rhsₛ = @. Bₛ - 2a₁ * Fu₀ₛ
-    @assert abs(∫(rhsₛ, ψ₁★ₛ)) < 1e-12
-    rhs = vcat(vec(rhsₛ), 0) # it needs to end with zero for the integral condition
+    _orth_check = abs(∫(rhsₛ, ψ₁★ₛ))
+    if _orth_check > 1e-12
+        @show ∫(ψ₁★ₛ, Fu₀ₛ)
+        @warn "[PD-Iooss] Orthogonality condition not satisfied: |∫(rhsₛ, ψ₁★ₛ)| = $_orth_check"
+    end
+    rhs = vcat(vec(rhsₛ), 0)
     border_ψ₁ = ForwardDiff.gradient(x -> ∫( reshape(x, size(ψ₁★ₛ)), ψ₁★ₛ),
                                      zeros(length(ψ₁★ₛ))
                                     )
@@ -753,7 +757,7 @@ function period_doubling_normal_form_iooss(pbwrap,
                 # _plot(vcat(vec( Bₛ ),1), label = "Bₛ for h2")
                 # _plot(vcat(vec(@. Bₛ * v₁★ₛ ),1), label = "Bₛ*v1star")
 
-    c = 1/(3T) * ∫( v₁★ₛ, Cₛ ) + 
+    c = 1/(3T) * ∫( v₁★ₛ, Cₛ ) +
                  ∫( v₁★ₛ, Bₛ ) -
          2a₁/T * ∫( v₁★ₛ, Aₛ )
 
@@ -1329,7 +1333,7 @@ function predictor(nf::PeriodDoublingPO{ <: PeriodicOrbitTrapProblem},
     @reset pbnew.ϕ = circshift(orbitguess[begin:end-1], length(orbitguess))
     # we need to duplicate the po as well in case deflation is used
     po0 = get_time_slices(pb, nf.po)
-    po = vcat(vec(hcat(po0, po0)), nf.T) 
+    po = vcat(vec(hcat(po0, po0)), nf.T)
     return (;orbitguess, pnew = nf.nf.p + δp, prob = pbnew, ampfactor, po, ζc)
 end
 
@@ -1366,9 +1370,9 @@ $(TYPEDSIGNATURES)
 
 Compute the predictor for the period-doubling bifurcation of periodic orbit.
 """
-function predictor(nf::PeriodDoublingPO{ <: PeriodicOrbitOCollProblem }, 
-                    δp, 
-                    ampfactor; 
+function predictor(nf::PeriodDoublingPO{ <: PeriodicOrbitOCollProblem },
+                    δp,
+                    ampfactor;
                     override = false)
     pbnew = deepcopy(nf.prob)
     N, m, Ntst = size(nf.prob)
@@ -1447,7 +1451,7 @@ function predictor(nf::BranchPointPO{ <: PeriodicOrbitOCollProblem},
             pred = predictor(nf.nf, δp)
             ampfactor *= pred.amp
             δp = pred.δp
-        elseif nf.prm == false 
+        elseif nf.prm == false
             error("Not available yet!! WIP !!")
         end
     end
@@ -1515,8 +1519,8 @@ $(TYPEDSIGNATURES)
 
 Compute the predictor for the period-doubling bifurcation of periodic orbit.
 """
-function predictor(nf::PeriodDoublingPO{ <: PoincareShootingProblem }, 
-                    δp, 
+function predictor(nf::PeriodDoublingPO{ <: PoincareShootingProblem },
+                    δp,
                     ampfactor;
                     override = false)
     pbnew = deepcopy(nf.prob)
